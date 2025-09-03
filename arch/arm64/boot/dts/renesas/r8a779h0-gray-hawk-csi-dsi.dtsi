@@ -8,11 +8,14 @@
 #include <dt-bindings/media/video-interfaces.h>
 
 / {
-	dsi-con0 {
-		compatible = "dsi-connector";
+		dummy-bridge@0 {
+		compatible = "dummy-bridge";
+		width = <1920>;
+		height = <720>;
+		vsync-freq = <30>;
 		port {
-			dsi_con_out0: endpoint {
-				remote-endpoint = <&sn65dsi86_out0>;
+			dummy_bridge_in: endpoint {
+				remote-endpoint = <&max96789_out>;
 			};
 		};
 	};
@@ -57,11 +60,10 @@
 &i2c1 {
 	pinctrl-0 = <&i2c1_pins>;
 	pinctrl-names = "default";
-
 	status = "okay";
 	clock-frequency = <400000>;
 
-	sn65dsi86_0@2c {
+	/* sn65dsi86_0@2c {
 		compatible = "ti,sn65dsi86";
 		reg = <0x2c>;
 		dp-connector;
@@ -70,7 +72,7 @@
 		no-use-gpio;
 		no-use-scramble;
 		hpd-poll;
-		status = "okay";
+		status = "disabled";
 
 		ports {
 		#address-cells = <1>;
@@ -87,6 +89,33 @@
 				reg = <1>;
 				sn65dsi86_out0: endpoint {
 					remote-endpoint = <&dsi_con_out0>;
+				};
+			};
+		};
+	};*/
+
+
+	max96789@60 {
+		compatible = "maxim,max96789";
+		reg = <0x60>;
+		enable-gpios = <&pca9654_c 0 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+				max96789_in: endpoint {
+				remote-endpoint = <&dsi0_out>;
+				};
+			};
+
+			port@1 {
+				reg = <1>;
+				max96789_out: endpoint {
+					remote-endpoint = <&dummy_bridge_in>;
 				};
 			};
 		};
@@ -133,7 +162,7 @@
 					bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
 					clock-lanes = <0>;
 					data-lanes = <1 2 3 4>;
-					remote-endpoint = <&csi40_in>;
+					remote-endpoint = <&max96789_in>;
 				};
 			};
 		};
@@ -147,7 +176,7 @@
 				#size-cells = <0>;
 				reg = <0>;
 
-				status = "disabled";
+				status = "okay";
 			};
 
 			i2c@1 {
@@ -155,7 +184,7 @@
 				#size-cells = <0>;
 				reg = <1>;
 
-				status = "disabled";
+				status = "okay";
 			};
 
 			i2c@2 {
@@ -163,7 +192,7 @@
 				#size-cells = <0>;
 				reg = <2>;
 
-				status = "disabled";
+				status = "okay";
 			};
 
 			i2c@3 {
@@ -171,7 +200,7 @@
 				#size-cells = <0>;
 				reg = <3>;
 
-				status = "disabled";
+				status = "okay";
 			};
 		};
 	};
@@ -307,18 +336,20 @@
 };
 
 &dsi0 {
-	status = "okay";
-	use-extal-clk;
+    status = "okay";
+    use-extal-clk;
 
-	ports {
-		port@1 {
-			endpoint {
-				remote-endpoint = <&sn65dsi86_in0>;
-				data-lanes = <1 2 3 4>;
-			};
-		};
-	};
+    ports {
+        port@1 {
+            reg = <1>;
+            dsi0_out: endpoint {
+                remote-endpoint = <&max96789_in>;  
+                data-lanes = <1 2 3 4>;           
+            };
+        };
+    };
 };
+
 
 &isp0 {
 	status = "okay";

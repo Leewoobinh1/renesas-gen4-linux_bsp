@@ -112,11 +112,32 @@ static const struct regmap_config max96789_i2c_regmap = {
 	.max_register = 0x1f00,
 };
 
+
+static void max96789_regmap_config(struct max96789_priv *priv)
+{
+    int reg;
+    unsigned int reg_val; 
+
+	if (WARN_ON(!priv || IS_ERR_OR_NULL(priv->regmap)))
+    return;
+
+    reg = regmap_write(priv->regmap, 0x0001, 0x14);
+    reg = regmap_write(priv->regmap, 0x0330, 0x06);
+    reg = regmap_write(priv->regmap, 0x0332, 0x4E);
+    reg = regmap_write(priv->regmap, 0x0333, 0xE4);
+    reg = regmap_write(priv->regmap, 0x0010, 0x31);
+
+}
+
+
+
 static int max96789_bridge_probe(struct i2c_client *client)
 {
 	struct device *dev = &client->dev;
 	struct max96789_priv *priv;
 	int ret;
+	unsigned int reg_val;
+	int reg;
 
 	priv = devm_kzalloc(&client->dev, sizeof(*priv), GFP_KERNEL);
 	if (!priv)
@@ -139,13 +160,14 @@ static int max96789_bridge_probe(struct i2c_client *client)
 	if (priv->gpiod_pwdn)
 		usleep_range(4000, 5000);
 
+	max96789_regmap_config(priv);
+
 	ret = drm_of_find_panel_or_bridge(priv->dev->of_node, 1, 0,
 				NULL, &priv->next_bridge);
 	if (ret) {
 		DRM_ERROR("could not find bridge node\n");
 		return ret;
 	}
-
 	priv->host_node = of_graph_get_remote_node(priv->dev->of_node
 				, 0, 0);
 	priv->bridge.driver_private = priv;
